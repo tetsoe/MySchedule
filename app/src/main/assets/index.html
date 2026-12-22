@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' file:;style-src 'self' file: 'unsafe-inline';font-src file: data:;img-src 'self' file: data: blob:;connect-src 'none';form-action 'none';base-uri 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>My Schedule</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <div id="buka">
+    <h1>My Schedule</h1>
+    <p>made by Ko_Tetsoe</p><small id="terima">Thank you for using My Schedule</small><em id="ketuk" hidden></em>
+  </div>
+  <div id="top">
+    <header><b>My Schedule<small>made by Ko_Tetsoe</small></b><button id="save" class=""><i>⤓</i>Simpan</button><button id="share" class="on"><i>➤</i>Bagikan</button></header>
+    <div id="tools"><button id="undo" class=""><i>↶</i>Urungkan</button><button id="redo" class=""><i>↷</i>Ulangi</button><button id="warna"><i>◑</i>Warna</button><button id="atur" class=""><i>⚙</i>Atur</button></div><canvas id="c" width="1920" height="1080"></canvas>
+    <div id="switch"><button id="prev" aria-label="Desain sebelumnya">‹</button><span id="nama"></span><button id="nxt" aria-label="Desain berikutnya">›</button></div>
+    <div id="say" hidden></div>
+  </div>
+  <main id="m"></main>
+  <div id="shade"></div>
+  <div id="sheet"></div>
+  <input type="file" accept="image/*" id="file" hidden>
+  <footer>
+    <nav id="nav"></nav>
+  </footer>
+  <script src="js/language.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/layouts.js"></script>
+  <script src="js/upload-design.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/elements.js"></script>
+  <script src="js/shapes.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/backgrounds.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/interface.js"></script>
+  <script src="js/upload-panel.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+
+</html>
