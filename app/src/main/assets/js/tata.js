@@ -1,6 +1,8 @@
 // Tata letak: foto dan tabel jadwal bisa digeser, ditukar, dan diubah ukurannya.
 // Caranya: setiap goresan desain dikelompokkan, lalu digambar ulang di posisi barunya.
 let menata = false, pilihan = 'foto', KOTAK = {};
+let perElemen = true, INDUK = {};
+const HALUS = g => /^(title|name|notes|r\d+)$/.test(g);
 let saring = null; // saat terisi, hanya kelompok tertentu yang digambar
 const tumpang = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 const gabung = list => list.length ? [Math.min(...list.map(a => a[0])), Math.min(...list.map(a => a[1])), Math.max(...list.map(a => a[2])), Math.max(...list.map(a => a[3]))] : null;
@@ -19,7 +21,17 @@ function cariKotak(daftar) {
       if (t && a[0] >= t[0] - 120 && a[2] <= t[2] + 120) isi.push(a);
     }
   }
-  return { foto, jadwal: gabung(isi) };
+  const hasil = { foto, jadwal: gabung(isi) };
+  INDUK = {};
+  for (const h of daftar) {
+    if (!['title', 'name', 'notes', 'row'].includes(h.k)) continue;
+    const g = h.k == 'row' ? 'r' + h.i : h.k, a = [h.X, h.Y, h.X + h.w, h.Y + h.h];
+    hasil[g] = a;
+    const cx = (a[0] + a[2]) / 2, cy = (a[1] + a[3]) / 2;
+    const di = K => K && cx >= K[0] && cx <= K[2] && cy >= K[1] && cy <= K[3];
+    INDUK[g] = h.k == 'row' ? 'jadwal' : di(hasil.foto) ? 'foto' : di(hasil.jadwal) ? 'jadwal' : null;
+  }
+  return hasil;
 }
 
 const atur = () => (S.geser && S.geser[S.tpl]) || {};
@@ -27,7 +39,9 @@ const nilai = g => atur()[g] || [0, 0, 1];
 const diubah = () => Object.values(atur()).some(v => v[0] || v[1] || v[2] != 1);
 function matriks(g) {
   const [dx, dy, s] = nilai(g), K = KOTAK[g], cx = (K[0] + K[2]) / 2, cy = (K[1] + K[3]) / 2;
-  return new DOMMatrix().translate(cx + dx, cy + dy).scale(s).translate(-cx, -cy);
+  const sendiri = new DOMMatrix().translate(cx + dx, cy + dy).scale(s).translate(-cx, -cy);
+  const i = INDUK[g];
+  return i && KOTAK[i] ? matriks(i).multiply(sendiri) : sendiri;
 }
 
 function gambarTergeser(dasar) {
@@ -37,6 +51,13 @@ function gambarTergeser(dasar) {
     const a = (b[2] - b[0]) * (b[3] - b[1]);
     if (a > W * H * .6) return null; // latar penuh
     let terbaik = null, skor = .6;
+    for (const g in KOTAK) {
+      const K = KOTAK[g];
+      if (!HALUS(g) || !K || b[2] - b[0] > K[2] - K[0] + 90 || b[3] - b[1] > K[3] - K[1] + 90) continue;
+      const s = tumpang(b, lebarkan(K, 14)) / a;
+      if (s > skor) { skor = s; terbaik = g; }
+    }
+    if (terbaik) return terbaik;
     for (const g in luas) {
       if (!luas[g]) continue;
       const K = KOTAK[g];
@@ -143,12 +164,18 @@ draw = () => {
   gambarTergeser(drawTanpaTata);
 };
 
+function jepit(g, dx, dy) {
+  const K = KOTAK[g], i = INDUK[g], m = i && KOTAK[i] ? matriks(i) : new DOMMatrix();
+  const c = m.transformPoint({ x: (K[0] + K[2]) / 2, y: (K[1] + K[3]) / 2 });
+  return [batas(dx, (40 - c.x) / m.a, (W - 40 - c.x) / m.a), batas(dy, (40 - c.y) / m.a, (H - 40 - c.y) / m.a)];
+}
+
 function setel(g, v) {
   const K = KOTAK[g];
   if (!K) return;
   // minimal sebagian blok tetap terlihat di kanvas
-  const cx = (K[0] + K[2]) / 2, cy = (K[1] + K[3]) / 2;
-  v = [Math.round(batas(v[0], -cx + 60, W - cx - 60)), Math.round(batas(v[1], -cy + 60, H - cy - 60)), batas(v[2], .5, 1.6)];
+  const [dx, dy] = jepit(g, v[0], v[1]);
+  v = [Math.round(dx), Math.round(dy), batas(v[2], .5, 1.6)];
   S.geser = { ...S.geser, [S.tpl]: { ...atur(), [g]: v } };
   update();
 }
@@ -175,22 +202,27 @@ function isiBar() {
   const ukuran = el('input', { type: 'range', min: .5, max: 1.6, step: .01, value: nilai(pilihan)[2], ariaLabel: L('Size', 'Ukuran') });
   ukuran.oninput = () => { const v = nilai(pilihan); setel(pilihan, [v[0], v[1], +ukuran.value]); };
   const tbl = (teks, aksi, aktif) => el('button', { textContent: teks, className: aktif ? 'on' : '', onclick: aksi });
+  const nama = g => g == 'foto' ? L('Picture', 'Foto') : g == 'jadwal' ? L('Table', 'Tabel') : g == 'title' ? L('Title', 'Judul')
+    : g == 'name' ? L('Name', 'Nama') : g == 'notes' ? L('Notes', 'Catatan') : (S.rows[g.slice(1)]?.day || g);
+  const daftar = Object.keys(KOTAK).filter(g => KOTAK[g] && (g == 'foto' || (perElemen ? HALUS(g) : g == 'jadwal')));
+  const geser = (dx, dy) => () => { const v = nilai(pilihan); setel(pilihan, [v[0] + dx, v[1] + dy, v[2]]); };
+  const mode = (per, teks) => tbl(teks, () => { perElemen = per; pilihan = 'foto'; isiBar(); update(); }, perElemen == per);
   barTata.replaceChildren(
-    el('p', { textContent: L('Drag the picture or the table on the preview', 'Geser foto atau tabel langsung di pratinjau') }),
-    el('div', { className: 'baris' },
-      tbl(L('Picture', 'Foto'), () => { pilihan = 'foto'; isiBar(); }, pilihan == 'foto'),
-      tbl(L('Table', 'Tabel'), () => { pilihan = 'jadwal'; isiBar(); }, pilihan == 'jadwal'),
-      ukuran),
+    el('p', { textContent: L('Drag any part on the preview', 'Geser bagian mana saja di pratinjau') }),
+    el('div', { className: 'baris' }, mode(true, L('Each element', 'Per elemen')), mode(false, L('Blocks', 'Per blok'))),
+    el('div', { className: 'baris pilih' }, ...daftar.map(g => tbl(nama(g), () => { pilihan = g; isiBar(); update(); }, pilihan == g))),
+    el('div', { className: 'baris' }, tbl('←', geser(-10, 0)), tbl('↑', geser(0, -10)), tbl('↓', geser(0, 10)), tbl('→', geser(10, 0)), ukuran),
     el('div', { className: 'baris' },
       tbl('⇆ ' + L('Swap sides', 'Tukar sisi'), tukar),
-      tbl(L('Reset', 'Awal'), () => { S.geser = { ...S.geser, [S.tpl]: {} }; update(); isiBar(); }),
+      tbl(L('Reset this', 'Awal ini'), () => { const a = { ...atur() }; delete a[pilihan]; S.geser = { ...S.geser, [S.tpl]: a }; update(); isiBar(); }),
+      tbl(L('Reset all', 'Awal semua'), () => { S.geser = { ...S.geser, [S.tpl]: {} }; update(); isiBar(); }),
       tbl('✓ ' + L('Done', 'Selesai'), () => modeTata(false), true)));
 }
 
 function modeTata(nyala) {
   if (nyala && S.tpl == 'kosong') return say(L('Just drag the items directly', 'Langsung geser saja elemennya'));
   menata = nyala;
-  if (nyala) { scrollTo(0, 0); isiBar(); }
+  if (nyala) { pilihan = 'foto'; draw(); scrollTo(0, 0); isiBar(); }
   document.body.classList.toggle('menata', nyala);
   update();
 }
@@ -237,9 +269,8 @@ draw = () => {
 };
 
 function posisiBaru(p) {
-  const K = KOTAK[pilihan], cx = (K[0] + K[2]) / 2, cy = (K[1] + K[3]) / 2;
-  let dx = batas(seret.v[0] + p.x - seret.p.x, -cx + 60, W - cx - 60),
-    dy = batas(seret.v[1] + p.y - seret.p.y, -cy + 60, H - cy - 60);
+  const i = INDUK[pilihan], k = i && KOTAK[i] ? matriks(i).a : 1;
+  let [dx, dy] = jepit(pilihan, seret.v[0] + (p.x - seret.p.x) / k, seret.v[1] + (p.y - seret.p.y) / k);
   if (Math.abs(dx) < 10) dx = 0;
   if (Math.abs(dy) < 10) dy = 0;
   return [dx, dy, seret.v[2]];
@@ -264,12 +295,13 @@ cv.addEventListener('pointerdown', tahan(e => {
     const m = matriks(g), a = m.transformPoint({ x: K[0], y: K[1] }), b = m.transformPoint({ x: K[2], y: K[3] });
     return p.x >= a.x && p.x <= b.x && p.y >= a.y && p.y <= b.y;
   };
-  const g = [pilihan, 'foto', 'jadwal'].find(kena);
+  const fine = Object.keys(KOTAK).filter(HALUS);
+  const g = (perElemen ? [pilihan, ...fine, 'foto'] : [pilihan, 'foto', 'jadwal']).find(kena);
   if (!g) return;
   pilihan = g;
   isiBar();
   cv.setPointerCapture(e.pointerId);
-  const diam = buatLapisan(k => k != g), gerak = buatLapisan(k => k == g);
+  const diam = buatLapisan(k => k != g && INDUK[k] != g), gerak = buatLapisan(k => k == g || INDUK[k] == g);
   seret = { id: e.pointerId, p, v: nilai(g), baru: nilai(g), diam, gerak };
   tampilkanSeret();
 }), true);

@@ -37,8 +37,12 @@ function isiTulisan() {
 }
 
 function isiStiker() {
-  const emoji = ['⭐', '❤️', '🎮', '🎤', '🌙', '✨', '🎂', '🐱', '🌸', '🔥', '📚', '🎨'];
+  const emoji = [...'⭐🌟✨💫🌙🌞🌈🔥💖💜💙🩷🎀🌸🌷🍀🐱🐰🐻🦊🐸🐧🦄🐾🎮👾🎧🎤🎵🎨📚📝💻📺🎬🎂🎉🎁🍓🍰🧋☕🍜👑💎⚡💤'];
+  const label = [['LIVE', '#e5383b'], ['NEW!', '#f77f00'], ['GAMING', '#5a3fd6'], ['KARAOKE', '#d6337c'], ['CHATTING', '#1d7fc4'], ['ART', '#2a9d5c'],
+    ['COLLAB', '#0f8b8d'], ['SPECIAL', '#b5179e'], ['BIRTHDAY', '#ef476f'], ['OFF DAY', '#6c757d'], ['SOON', '#343a40'], ['THANK YOU', '#c9184a']];
+  const stiker = ([t, c]) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 240 100"><rect x="6" y="14" width="228" height="72" rx="36" fill="${c}" stroke="#fff" stroke-width="10"/><text x="120" y="63" font-family="Arial,sans-serif" font-weight="900" font-size="34" text-anchor="middle" fill="#fff"${t.length > 6 ? ' textLength="180" lengthAdjust="spacingAndGlyphs"' : ''}>${t}</text></svg>`);
   return [tombolHias(L('Add image or logo', 'Tambah gambar atau logo'), () => pick('sticker'), 'big utama'),
+    el('div', { className: 'stiker-siap' }, ...label.map(l => el('button', { ariaLabel: l[0], onclick: () => add({ src: stiker(l), s: 420 }) }, el('img', { src: stiker(l), alt: l[0] })))),
     el('div', { className: 'emoji' }, ...emoji.map(t => tombolHias(t, () => add({ t, c: '#ffffff', s: 480, f: '' }))))];
 }
 
