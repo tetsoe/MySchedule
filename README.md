@@ -5,6 +5,7 @@ An Android app for creating weekly schedule images, made for streamers and conte
 Made by **Ko_Tetsoe**
 
 ## Web Version
+
 https://my1schedule.netlify.app
 (works in the browser on Android, iPhone and PC, no install needed)
 
