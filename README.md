@@ -8,7 +8,6 @@ Made by **Ko_Tetsoe**
 
 - Hundreds of ready-made designs, grouped by layout with color and style variants
 - Guided tutorial
-- Web version for Android, iOS and desktop (installable, works offline)
 - Upload your own background, or start from a blank canvas
 - Character photo with drag and pinch to zoom
 - Stickers, shapes, text and ready backgrounds
