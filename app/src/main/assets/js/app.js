@@ -144,6 +144,9 @@ function grab(s) {
   s.prepend(g)
 }
 
+// emoji sudah punya warna sendiri
+const emojiSaja = t => /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s)+$/u.test(t);
+
 function open(k, i) {
   const s = $('sheet');
   s.textContent = '';
@@ -154,9 +157,9 @@ function open(k, i) {
     const chips = el('div', {
       className: 'chips'
     }, ...['Offline', 'Zatsudan', 'Gaming', 'Karaoke', 'Collab', 'Menggambar', 'ASMR'].map(c => el('button', {
-      textContent: c,
+      textContent: tr(c),
       onclick: () => {
-        r.act = act[1].value = c;
+        r.act = act[1].value = tr(c);
         update();
         list()
       }
@@ -240,9 +243,9 @@ function open(k, i) {
       }), r]
     };
     s.append(el('h3', {
-      textContent: it.src ? 'Stiker' : 'Teks bebas'
+      textContent: it.src ? 'Stiker' : emojiSaja(it.t) ? 'Emoji' : 'Teks bebas'
     }));
-    if (!it.src) {
+    if (!it.src && !emojiSaja(it.t)) {
       const c = colorBox(it.c, v => it.c = v);
       s.append(...field('Tulisan', it, 't'), el('label', {
         textContent: 'Warna'
@@ -456,7 +459,7 @@ function extras() {
     }, el('button', {
       textContent: '+ Teks',
       onclick: () => add({
-        t: 'Tulisan baru',
+        t: tr('Tulisan baru'),
         c: '#ffffff',
         s: 300,
         f: ''
@@ -658,7 +661,7 @@ function build() {
         });
       }
     }))],
-    () => [...ornamen(), ...extras()]
+    () => []
   ][tab]();
   $('nav').replaceChildren(...tabs.childNodes);
   $('nama').textContent = T[S.tpl].name;
@@ -768,13 +771,18 @@ $('file').onchange = () => {
         height: i.height * k | 0
       });
     c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-    const d = c.toDataURL('image/webp', .88);
+    let d = c.toDataURL('image/webp', .88);
+    if (!d.startsWith('data:image/webp') && mode == 'bg') d = c.toDataURL('image/jpeg', .9);
     URL.revokeObjectURL(u);
     if (mode == 'sticker') return add({
       src: d,
       s: 300
     });
-    if (mode == 'bg') S.bgImg = d;
+    if (mode == 'bg') {
+      S.bgImg = d;
+      S.bx = S.by = 0;
+      S.bz = 1;
+    }
     else {
       S.img = d;
       S.art = '';
@@ -813,7 +821,7 @@ cv.onpointerdown = e => {
 };
 cv.onpointermove = e => {
   const old = P[e.pointerId];
-  if (!old) return;
+  if (!old || !start) return;
   const p = pt(e),
     other = Object.entries(P).find(([id]) => id != e.pointerId);
   if (Math.hypot(p.x - start.x, p.y - start.y) * cv.clientWidth / W > 10 || other) moved = true;
@@ -880,7 +888,10 @@ function out(share) {
   const d = cv.toDataURL('image/png');
   EXPORT = false;
   draw();
-  if (window.Android) Android.save(d.split(',')[1], share);
+  if (window.Android) {
+    if (Android.setLang) Android.setLang(LANG);
+    Android.save(d.split(',')[1], share);
+  }
   else el('a', {
     href: d,
     download: 'my-schedule.png'

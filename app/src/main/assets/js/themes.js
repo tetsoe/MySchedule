@@ -6,7 +6,8 @@ const bulat = (X, Y, r, c) => {
   x.fill()
 };
 const isiTengah = (r, j, X, Y, w, h, c, a) => {
-  txt(r.day, X + w / 2, Y + h * .3, w - 24, 36, 'Poppins', a, 'center');
+  txt(r.day, X + w / 2, Y + h * (r.date ? .24 : .3), w - 24, 36, 'Poppins', a, 'center');
+  if (r.date) txt(r.date, X + w / 2, Y + h * .38, w - 24, 28, 'Poppins', c, 'center');
   txt(r.act || 'Offline', X + w / 2, Y + h * .6, w - 30, 48, 'Kalam', c, 'center');
   txt(j, X + w / 2, Y + h * .83, w - 24, 30, 'Space Mono', c, 'center')
 };
@@ -41,7 +42,7 @@ const TEMA = [
     x.save();
     x.translate(X + w / 2, y + t / 2);
     x.rotate(-1.5708);
-    txt(r.day + '  ' + j, 0, -18, t - 120, 34, 'Space Mono', k, 'center');
+    txt([r.day, r.date, j].filter(Boolean).join('  '), 0, -18, t - 120, 34, 'Space Mono', k, 'center');
     txt(r.act || 'Offline', 0, 40, t - 100, 48, 'DM Serif Display', k, 'center');
     x.restore()
   }],
@@ -141,7 +142,7 @@ const TEMA = [
 TEMA.forEach(([nm, bentuk, gbr], n) => {
   for (let q = 0; q < 8; q++) {
     const k = `t${n}_${q}`,
-      pos = [0, 1, 3, 0, 1, 3, 0, 1][q];
+      pos = 0;
     T[k] = {
       name: `${nm.split(',')[LANG=='en'?1:0]} ${q+1}`,
       cat: 0,

@@ -52,8 +52,12 @@ const def = () => ({
   fBody: '',
   scale: 1,
   items: [],
+  geser: {},
   bgImg: null,
-  bgA: 1
+  bgA: 1,
+  bx: 0,
+  by: 0,
+  bz: 1
 });
 let S = def(),
   IM = null,

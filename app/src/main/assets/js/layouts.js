@@ -123,7 +123,8 @@ function gambarLayout(sus, pos, hs) {
       } else {
         const c = bx + bw / 2;
         rect(bx, by, bw, 10, a);
-        txt(r.day, c, by + bh * .28, bw - 20, 36, 'Poppins', a, 'center');
+        txt(r.day, c, by + bh * (r.date ? .22 : .28), bw - 20, 36, 'Poppins', a, 'center');
+        if (r.date) txt(r.date, c, by + bh * .37, bw - 20, 28, 'Poppins', ink, 'center');
         txt(r.act || 'Offline', c, by + bh * .6, bw - 20, 46, 'Josefin Sans', ink, 'center');
         txt(jam, c, by + bh * .85, bw - 20, 32, 'Space Mono', ink, 'center')
       }
@@ -141,7 +142,7 @@ Object.entries(SUSUN).forEach(([nm, sus], s) => {
     T[k] = {
       name: `${nm.split(',')[LANG=='en'?1:0]} ${q+1}`,
       cat: s + 1,
-      pal: [WRN[(s * 3 + q) % 8]]
+      pal: [WRN[(s * 3 + (q % 4 ? q : q / 4)) % 8]]
     };
     DRAW[k] = gambarLayout(sus, pos, hs)
   }

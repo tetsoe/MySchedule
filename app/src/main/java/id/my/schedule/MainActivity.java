@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picking;
     private byte[] pending;
+    private boolean pendingShare;
+    private boolean english;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -54,7 +56,29 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface
     public void save(final String b64, final boolean share) {
-        runOnUiThread(() -> store(Base64.decode(b64, Base64.DEFAULT), share));
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                store(Base64.decode(b64, Base64.DEFAULT), share);
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void setLang(String lang) {
+        english = "en".equals(lang);
+    }
+
+    private String text(String en, String id) {
+        return english ? en : id;
+    }
+
+    private void send(Uri uri) {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("image/png");
+        i.putExtra(Intent.EXTRA_STREAM, uri);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(Intent.createChooser(i, text("Share schedule", "Bagikan jadwal")));
     }
 
     private void store(byte[] data, boolean share) {
@@ -62,6 +86,7 @@ public class MainActivity extends Activity {
         try {
             if (Build.VERSION.SDK_INT < 29) {
                 pending = data;
+                pendingShare = share;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("image/png");
@@ -76,16 +101,12 @@ public class MainActivity extends Activity {
             Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
             write(uri, data);
             if (share) {
-                Intent i = new Intent(Intent.ACTION_SEND);
-                i.setType("image/png");
-                i.putExtra(Intent.EXTRA_STREAM, uri);
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(Intent.createChooser(i, "Bagikan jadwal"));
+                send(uri);
             } else {
-                toast("Tersimpan di Galeri (Pictures/MySchedule)");
+                toast(text("Saved to Gallery (Pictures/MySchedule)", "Tersimpan di Galeri (Pictures/MySchedule)"));
             }
         } catch (Exception e) {
-            toast("Gagal menyimpan: " + e.getMessage());
+            toast(text("Could not save: ", "Gagal menyimpan: ") + e.getMessage());
         }
     }
 
@@ -108,9 +129,10 @@ public class MainActivity extends Activity {
         } else if (request == CREATE && uri != null && pending != null) {
             try {
                 write(uri, pending);
-                toast("Tersimpan");
+                if (pendingShare) send(uri);
+                else toast(text("Saved", "Tersimpan"));
             } catch (Exception e) {
-                toast("Gagal menyimpan: " + e.getMessage());
+                toast(text("Could not save: ", "Gagal menyimpan: ") + e.getMessage());
             }
             pending = null;
         }
@@ -118,8 +140,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        web.evaluateJavascript("window.back&&window.back()", r -> {
-            if (!"true".equals(r)) finish();
+        web.evaluateJavascript("window.back&&window.back()", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String r) {
+                if (!"true".equals(r)) finish();
+            }
         });
     }
 }

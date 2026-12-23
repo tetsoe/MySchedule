@@ -1,10 +1,17 @@
+// geser & zoom gambar latar
+function posisiLatar() {
+  const k = Math.max(W / BG.width, H / BG.height) * (S.bz || 1),
+    w = BG.width * k,
+    h = BG.height * k;
+  return [(W - w) / 2 * (1 - S.bx), (H - h) / 2 * (1 - S.by), w, h];
+}
+
 function rect(X, Y, w, h, c, r = 0) {
   if (BG && !X && !Y && w == W && h == H && c.length == 7) {
     x.fillStyle = c;
     x.fillRect(0, 0, W, H);
-    const k = Math.max(W / BG.width, H / BG.height);
     x.globalAlpha = S.bgA;
-    x.drawImage(BG, (W - BG.width * k) / 2, (H - BG.height * k) / 2, BG.width * k, BG.height * k);
+    x.drawImage(BG, ...posisiLatar());
     x.globalAlpha = 1;
     warnai();
     return
@@ -38,7 +45,25 @@ function rr(X, Y, w, h, r) {
   x.closePath()
 }
 
+function duaBaris(t, max, size, font) {
+  const k = String(t).split(' ');
+  if (k.length < 2 || !S.rows.some(r => r.act === t)) return null;
+  x.font = `${size*S.scale}px "${S.fBody || font}",sans-serif`;
+  if (x.measureText(t).width <= max * 1.25) return null;
+  let a = 1;
+  const lebar = i => Math.max(x.measureText(k.slice(0, i).join(' ')).width, x.measureText(k.slice(i).join(' ')).width);
+  for (let i = 2; i < k.length; i++)
+    if (lebar(i) < lebar(a)) a = i;
+  return [k.slice(0, a).join(' '), k.slice(a).join(' ')]
+}
+
 function txt(t, X, Y, max, size, font, color, align = 'left', raw) {
+  const d = !raw && duaBaris(t, max, size, font);
+  if (d) {
+    const s = size * .8;
+    txt(d[0], X, Y - s * .42 * S.scale, max, s, font, color, align);
+    return txt(d[1], X, Y + s * .55 * S.scale, max, s, font, color, align)
+  }
   if (!raw) {
     font = (size >= 60 ? S.fTitle : S.fBody) || font;
     size *= S.scale

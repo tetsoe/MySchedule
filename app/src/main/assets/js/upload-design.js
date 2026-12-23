@@ -12,8 +12,7 @@ DRAW.unggah = ([dasar, kertas, tinta]) => {
   x.fillStyle = dasar;
   x.fillRect(0, 0, W, H);
   if (BG) {
-    const k = Math.max(W / BG.width, H / BG.height);
-    x.drawImage(BG, (W - BG.width * k) / 2, (H - BG.height * k) / 2, BG.width * k, BG.height * k);
+    x.drawImage(BG, ...posisiLatar());
     warnai();
   } else if (!EXPORT) {
     txt(LANG == 'en' ? 'Upload your design in the Design tab' : 'Unggah desainmu di menu Desain', W / 2, 70, 1700, 40, 'Poppins', tinta, 'center', true);

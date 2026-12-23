@@ -2,17 +2,17 @@
 const L = (en, id) => LANG == 'en' ? en : id,
   tr = t => LANG == 'en' && EN.get(String(t)) || t;
 const tulis = x.fillText.bind(x);
-x.fillText = (t, ...a) => tulis(tr(t), ...a);
+const milikPengguna = t => [...S.rows.flatMap(r => String(r.act).split(' ').map((_, i, k) => [k.slice(0, i + 1).join(' '), k.slice(i).join(' ')]).flat()), S.title, S.name, S.notes, ...S.rows.flatMap(r => [r.act, r.time, r.date]), ...S.items.map(i => i.t)].includes(t);
+x.fillText = (t, ...a) => tulis(milikPengguna(t) ? t : tr(t), ...a);
 
 function tema(t) {
   simpan('tema', t);
   document.body.classList.toggle('dark', t == 'dark')
 }
-let halG = 0,
-  kat = T[S.tpl].cat;
+let halG = 0;
 const CACHE = new Map();
 let antre = 0;
-const kunci = k => k + JSON.stringify([S.pal[k], S.rows, S.title, S.name, S.notes, S.fTitle, S.fBody, S.scale, S.items, S.artOn, S.art, S.z, S.px, S.py, S.bgA,S.bgW,S.bgK, S.img && S.img.slice(-40), S.bgImg && S.bgImg.length + S.bgImg.slice(-60), document.fonts.status]);
+const kunci = k => k + JSON.stringify([S.pal[k], S.rows, S.title, S.name, S.notes, S.fTitle, S.fBody, S.scale, S.items, S.geser && S.geser[k], S.artOn, S.art, S.z, S.px, S.py, S.bgA,S.bgW,S.bgK, S.bx,S.by,S.bz, S.img && S.img.slice(-40), S.bgImg && S.bgImg.length + S.bgImg.slice(-60), document.fonts.status]);
 function thumb(k) {
   const c = gal && gal.querySelector(`[data-k="${k}"] canvas`);
   if (!c) return;
@@ -49,50 +49,8 @@ function thumbs() {
     })
   })()
 };
-function gallery() {
-  gal = el('div');
-  const isi = () => {
-    const geser = gal.querySelector('.chips')?.scrollLeft || 0,
-      ks = Object.keys(T).filter(k => T[k].cat == kat),
-      n = Math.ceil(ks.length / 6);
-    halG = (halG + n) % n;
-    gal.replaceChildren(el('h3', {
-      textContent: L(`${Object.keys(T).length} designs`, `${Object.keys(T).length} desain`)
-    }), el('div', {
-      className: 'chips'
-    }, ...KATEGORI.map((c, i) => el('button', {
-      textContent: c.split(',')[L(1, 0)],
-      className: i == kat ? 'on' : '',
-      onclick: () => {
-        kat = i;
-        halG = 0;
-        isi()
-      }
-    }))), el('div', {
-      className: 'gal'
-    }, ...ks.slice(halG * 6, halG * 6 + 6).map(k => {
-      const b = el('button', {
-        className: k == S.tpl ? 'on' : '',
-        onclick: () => pickTpl(k)
-      }, el('canvas', {
-        width: 256,
-        height: 144
-      }), tr(T[k].name));
-      b.dataset.k = k;
-      return b
-    })), nav2(d => {
-      halG += d;
-      isi()
-    }), el('p', {
-      className: 'info',
-      textContent: `${halG+1} / ${n}`
-    }));
-    gal.querySelector('.chips').scrollLeft = geser;
-    thumbs()
-  };
-  isi();
-  return gal
-};
+// galeri folder ada di folders.js
+let gallery = () => el('div');
 const bangun = build;
 build = () => {
   const y = scrollY,
@@ -175,70 +133,6 @@ function pengaturan() {
   grab(s);
   show()
 }
-const LANGKAH = [
-  ['.gal', 0, 'Pick a design. Tap a small picture, or use the category buttons above.', 'Pilih desain. Ketuk gambar kecilnya, atau pakai tombol kategori di atasnya.'],
-  ['.big.utama', 0, 'Tap here to add your character picture from your phone.', 'Ketuk di sini untuk memasukkan gambar karaktermu dari HP.'],
-  ['#c', 0, 'Drag your picture with one finger so it fits the slot.', 'Geser gambar karaktermu dengan satu jari supaya pas di slot foto.', 'geser'],
-  ['#c', 0, 'Pinch with two fingers to zoom in or out. Tap the picture for a size slider or to change it.', 'Cubit dengan dua jari untuk memperbesar atau memperkecil. Ketuk gambar untuk penggeser ukuran atau mengganti foto.', 'cubit'],
-  ['#prev', 0, 'Use these arrows to try the next design. Your picture stays.', 'Pakai panah ini untuk mencoba desain lain. Gambarmu tetap ada.'],
-  ['#warna', 0, 'Color: change background, paper, text and accent.', 'Warna: ganti latar, kertas, tulisan, dan aksen.'],
-  ['.dayrow .day', 1, 'Tap a day to write the activity, time and date.', 'Ketuk hari untuk mengisi kegiatan, jam, dan tanggal.'],
-  ['.sw1', 1, 'Tap to switch a day between Live and Off.', 'Ketuk untuk mengubah hari jadi Live atau Libur.'],
-  ['#m', 2, 'Decorate: ready backgrounds, text, stickers and shapes. Drag them on the picture.', 'Hias: latar siap pakai, teks, stiker, dan bentuk. Geser di atas gambar.'],
-  ['#undo', 0, 'Made a mistake? Tap Undo.', 'Salah pencet? Ketuk Urungkan.'],
-  ['#save', 0, 'Save puts the picture in your gallery. Share sends it right away.', 'Simpan memasukkan gambar ke galeri. Bagikan langsung mengirimnya.']
-];
-
-function mulaiTutorial(i = 0) {
-  simpan('tutorial2', '1');
-  document.querySelectorAll('.tur').forEach(e => e.remove());
-  close();
-  if (i >= LANGKAH.length) {
-    tab = 0;
-    build();
-    return
-  }
-  const [sel, t, en, id, gerak] = LANGKAH[i];
-  tab = t;
-  build();
-  setTimeout(() => {
-    const e = document.querySelector(sel);
-    if (!e) return;
-    scrollTo(0, 0);
-    if (!e.closest('#top')) scrollTo(0, e.getBoundingClientRect().top - $('top').offsetHeight - 10);
-    const b = e.getBoundingClientRect(),
-      h = Math.min(b.height, innerHeight * .3),
-      lubang = el('div', {
-        className: 'tur lubang'
-      }),
-      jari = el('div', {
-        className: 'tur jari ' + (gerak || ''),
-        textContent: gerak == 'cubit' ? '🤏' : '👆'
-      });
-    lubang.style.cssText = `left:${b.left-4}px;top:${b.top-4}px;width:${b.width+8}px;height:${h+8}px`;
-    jari.style.cssText = `left:${b.left+b.width/2-18}px;top:${b.top+h/2}px`;
-    const kartu = el('div', {
-      className: 'tur kartu'
-    }, el('small', {
-      textContent: `${i+1} / ${LANGKAH.length}`
-    }), el('p', {
-      textContent: L(en, id)
-    }), el('div', {
-      className: 'row'
-    }, el('button', {
-      textContent: L('Skip', 'Lewati'),
-      onclick: () => mulaiTutorial(99)
-    }), el('button', {
-      className: 'on',
-      textContent: i < LANGKAH.length - 1 ? L('Next', 'Lanjut') : L('Start', 'Mulai'),
-      onclick: () => mulaiTutorial(i + 1)
-    })));
-    kartu.style[b.top + h / 2 > innerHeight * .55 ? 'top' : 'bottom'] = '20px';
-    document.body.append(el('div', {
-      className: 'tur blok'
-    }), lubang, jari, kartu)
-  }, 350)
-}
 tema(simpan('tema') || 'light');
 terjemah(document.body);
 $('atur').onclick = pengaturan;
@@ -248,7 +142,9 @@ const masuk = ms => setTimeout(() => {
   buka.classList.add('hilang');
   setTimeout(() => {
     buka.remove();
-    if (!simpan('tutorial2')) mulaiTutorial()
+    // di versi web berkas dimuat bergiliran, tunggu tutorial.js siap
+    const tur = () => typeof mulaiTutorial == 'function' ? mulaiTutorial() : setTimeout(tur, 200);
+    if (!simpan('tutorial3')) tur()
   }, 400)
 }, ms);
 if (sessionStorage.getItem('buka')) buka.remove();
@@ -269,7 +165,6 @@ else {
   }, 500)
 }
 // ready backgrounds and photo drag hint
-const hiasLama = ornamen;
 let halL = 0;
 
 function muat(k) {
@@ -300,6 +195,8 @@ function daftarLatar() {
         try {
           S.bgImg = await muat(halL * 9 + i);
           S.bgA = 1;
+          S.bx = S.by = 0;
+          S.bz = 1;
           BG = await img(S.bgImg);
           update()
         } catch (e) {
@@ -319,15 +216,6 @@ function daftarLatar() {
     isi()
   }), info]
 }
-ornamen = () => [el('h3', {
-  textContent: L(`${LATAR.length} ready backgrounds`, `${LATAR.length} latar siap pakai`)
-}), ...daftarLatar(), el('button', {
-  textContent: L('Remove background', 'Hapus latar'),
-  onclick: () => {
-    S.bgImg = BG = null;
-    update()
-  }
-}), ...hiasLama()];
 $('switch').after(el('div', {
   id: 'hint',
   textContent: L('Drag your picture to move it, pinch to zoom', 'Geser fotomu untuk memindah, cubit untuk zoom')

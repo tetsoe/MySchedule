@@ -12,7 +12,7 @@ draw = () => {
   tertulis = [];
   drawDasar();
   const perlu = S.tpl != 'kosong' && S.rows.some(r => r.date) && !S.rows.some(r => r.date &&
-    [r.date, r.date.split(' ')[0]].some(d => tertulis.includes(d.toUpperCase())));
+    tertulis.some(t => t.includes(r.date.toUpperCase()) || t == r.date.split(' ')[0]));
   if (!perlu) return;
   const asli = S.rows;
   S.rows = asli.map(r => {
@@ -21,6 +21,7 @@ draw = () => {
     return { ...r, day: `${hari} ${r.date}` };
   });
   try {
+    x.clearRect(0, 0, W, H);
     drawDasar();
   } finally {
     S.rows = asli;
@@ -34,7 +35,10 @@ function menuWarna() {
   const nama = [L('Background', 'Latar'), L('Paper', 'Kertas'), L('Text', 'Tulisan'), L('Accent', 'Aksen')];
   const isi = colorBox(foto ? S.bgW || '#ffffff' : P[bagian], c => {
     if (foto) S.bgW = c;
-    else P[bagian] = c;
+    else {
+      P[bagian] = c;
+      (S.palUbah ||= {})[S.tpl] = 1;
+    }
   });
   s.textContent = '';
   s.append(el('div', { className: 'row' }, ...nama.map((n, i) => tombol(n, () => { bagian = i; menuWarna(); }, i == bagian))), isi);
@@ -97,20 +101,6 @@ pick = mode => {
     update();
   }
   pickDasar(mode);
-};
-
-const susunDasar = build;
-build = () => {
-  susunDasar();
-  if (S.tpl != 'kosong' || tab != 2) return;
-  const petak = $('m').querySelector('.grid3');
-  if (!petak) return;
-  const contoh = petak.previousElementSibling, judul = contoh.previousElementSibling;
-  $('m').prepend(judul, petak, contoh, el('button', {
-    className: 'big',
-    textContent: L('Clear canvas', 'Kosongkan kanvas'),
-    onclick: kosongkan
-  }));
 };
 
 isiBawaan();
