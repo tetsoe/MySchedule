@@ -1,0 +1,36 @@
+name: Bongkar ZIP
+on:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/bongkar.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bongkar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          shopt -s nullglob dotglob
+          for d in MySchedule-github*/MySchedule; do
+            cp -r "$d"/. .
+            rm -rf "$(dirname "$d")"
+          done
+          for f in *.zip; do
+            t=$(mktemp -d)
+            unzip -q -o "$f" -d "$t" -x "__MACOSX/*"
+            items=("$t"/*)
+            src="$t"
+            if [ ${#items[@]} -eq 1 ] && [ -d "${items[0]}" ]; then src="${items[0]}"; fi
+            cp -r "$src"/. .
+            rm "$f"
+          done
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Bongkar zip"
+          git push
