@@ -996,3 +996,16 @@ body.menata #c {
 .emoji { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .emoji button { padding: 6px 0; font-size: 22px; }
 body.menata #c { touch-action: none; }
+
+#tata-bar .pilih { flex-wrap: nowrap; overflow-x: auto; }
+#tata-bar .pilih button { flex: 0 0 auto; }
+.stiker-siap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stiker-siap img { display: block; width: 100%; }
+
+/* Garis neon tipis di iklan */
+.iklan { border: 1px solid #38e1ff; animation: neon 2.4s ease-in-out infinite; }
+@keyframes neon {
+  0%, 100% { border-color: #38e1ff; box-shadow: 0 0 4px #38e1ff, 0 0 8px #38e1ff55; }
+  50% { border-color: #c05cff; box-shadow: 0 0 6px #c05cff, 0 0 14px #c05cff77; }
+}
+@media (prefers-reduced-motion: reduce) { .iklan { animation: none; box-shadow: 0 0 5px #38e1ff; } }
