@@ -97,17 +97,7 @@ const URUTAN = FOLDER.flatMap(f => f[3]).filter(g => GAMBAR[g]).flatMap(g => GAM
 for (const k of URUTAN) if (/_/.test(k)) S.pal[k] = S.palUbah?.[k] ? S.pal[k] : [...T[k].pal[0]];
 const pilihSebelumTata = pickTpl;
 pickTpl = k => { if (typeof menata != 'undefined' && menata) modeTata(false); pilihSebelumTata(k); };
-const mundurFolder = window.back;
-window.back = () => {
-  if (mundurFolder()) return true;
-  if (tab || !buka_.f) return false;
-  buka_ = buka_.g ? { f: buka_.f, g: null } : { f: null, g: null };
-  build();
-  thumbs();
-  return true;
-};
 step = d => {
   const i = URUTAN.indexOf(S.tpl);
   pickTpl(URUTAN[i < 0 ? 0 : (i + d + URUTAN.length) % URUTAN.length]);
 };
-build();

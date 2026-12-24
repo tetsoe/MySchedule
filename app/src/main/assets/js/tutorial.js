@@ -1,17 +1,17 @@
 // Tutorial singkat: ketuk bagian yang menyala untuk lanjut
 const LANGKAH = [
-  { tab: 0, en: ['Welcome!', 'Your weekly schedule picture is ready in a few taps. Here is a 1-minute tour.'], id: ['Halo!', 'Gambar jadwal mingguanmu jadi dalam beberapa ketukan. Ikuti tur 1 menit ini.'] },
-  { tab: 0, sel: '#galeri', en: ['Pick a design', 'Similar designs are grouped in folders.'], id: ['Pilih desain', 'Desain yang mirip sudah dikumpulkan dalam folder.'] },
-  { tab: 0, sel: '.big.utama', en: ['Add your character', 'This button puts your picture into the design.'], id: ['Masukkan karaktermu', 'Tombol ini memasukkan gambarmu ke desain.'] },
-  { tab: 0, sel: '#tata', en: ['Move things around', 'Use <b>Position</b> to drag each element (or whole blocks), resize them, or swap sides.'], id: ['Geser posisinya', 'Lewat <b>Posisi</b>, foto, judul, nama, catatan, dan tiap hari bisa digeser, diubah ukurannya, atau ditukar sisinya.'] },
-  { tab: 0, sel: '#nav button:nth-child(2)', en: ['Now the schedule', 'Open the <b>Schedule</b> menu.'], id: ['Sekarang jadwalnya', 'Buka menu <b>Jadwal</b>.'] },
-  { tab: 1, sel: '.dayrow', en: ['Fill each day', 'Tap a day to write the activity and time. The right button switches Live or Off.'], id: ['Isi per hari', 'Ketuk harinya untuk isi kegiatan dan jam. Tombol kanan mengganti Live atau Libur.'] },
-  { tab: 1, sel: '#save, #share', en: ['Done!', '<b>Save</b> keeps the picture, <b>Share</b> sends it. You can replay this tour in Settings.'], id: ['Beres!', '<b>Simpan</b> menyimpan gambar, <b>Bagikan</b> mengirimnya. Tur ini bisa diulang di Setelan.'] }
+  { tab: 'template', en: ['Welcome to 2.0!', 'Menus are now as planner tabs. Here is a 1-minute tour.'], id: ['Selamat datang di 2.0!', 'Menunya sekarang jadi pembatas buku jadwal. Ikuti tur 1 menit ini.'] },
+  { tab: 'template', sel: '#galeri', en: ['1. Pick a template', 'Similar designs are grouped in folders.'], id: ['1. Pilih template', 'Desain yang mirip sudah dikumpulkan dalam folder.'] },
+  { tab: 'template', sel: '#nav [data-tab=jadwal]', en: ['2. Fill the schedule', 'Days, times, title and account name are all in <b>Plan</b>.'], id: ['2. Isi jadwal', 'Hari, jam, judul, dan nama akun semua ada di <b>Agenda</b>.'] },
+  { tab: 'jadwal', sel: '.dayrow', en: ['Fill each day', 'Tap a day to write it. The right button switches Live or Off.'], id: ['Isi per hari', 'Ketuk harinya untuk mengisi. Tombol kanan mengganti Live atau Libur.'] },
+  { tab: 'foto', sel: '.big.utama', en: ['3. Add your character', 'Everything about your picture is in <b>Avatar</b>.'], id: ['3. Masukkan karakter', 'Semua pengaturan gambarmu ada di <b>Karakter</b>.'] },
+  { tab: 'foto', sel: '#nav', en: ['4. Decorate', '<b>Writing</b>, <b>Deco</b>, <b>Scene</b>, <b>Color</b> and <b>Arrange</b> each have their own menu.'], id: ['4. Hias', '<b>Tulisan</b>, <b>Hiasan</b>, <b>Latar</b>, <b>Warna</b>, dan <b>Atur</b> punya menu masing-masing.'] },
+  { tab: 'template', sel: '#save, #share', en: ['Done!', '<b>Save</b> keeps the picture, <b>Share</b> sends it. Replay this tour from Settings (⚙).'], id: ['Beres!', '<b>Simpan</b> menyimpan gambar, <b>Bagikan</b> mengirimnya. Tur bisa diulang dari Setelan (⚙).'] }
 ];
 let posisiTur = null;
 const kunciLayar = ya => {
   document.documentElement.classList.toggle('tur-aktif', ya);
-  for (const e of [$('top'), $('m'), document.querySelector('footer')]) e.inert = ya;
+  for (const e of [$('kepala'), $('top'), $('m'), document.querySelector('footer')]) e.inert = ya;
 };
 // selama tur, layar tidak bisa digeser
 for (const n of ['touchmove', 'wheel']) document.addEventListener(n, e => {
@@ -25,18 +25,13 @@ function tutupTutorial() {
 }
 
 function mulaiTutorial(i = 0) {
-  simpan('tutorial3', '1');
+  simpan('tutorial4', '1');
   tutupTutorial();
   close();
-  if (typeof modeTata == 'function') modeTata(false);
-  document.body.classList.remove('ringkas');
-  $('top').style.marginBottom = '';
   const selesai = i >= LANGKAH.length;
-  tab = selesai ? 0 : LANGKAH[i].tab;
   if (i == 0 || selesai) buka_ = { f: null, g: null };
-  build();
-  if (!tab) thumbs();
-  scrollTo(0, 0);
+  bukaTab(selesai ? 'template' : LANGKAH[i].tab);
+  $('m').scrollTop = 0;
   if (selesai) return;
   const s = LANGKAH[i], [judul, isi] = L(s.en, s.id), lanjut = () => mulaiTutorial(i + 1);
   const lubang = el('div', { className: 'tur lubang' }), p = el('p');
@@ -64,11 +59,7 @@ function mulaiTutorial(i = 0) {
       kartu.style.top = Math.max(8, Math.min(y, H_ - kh - 8)) + 'px';
     };
     if (!t.length) return taruh((W_ - kw) / 2, (H_ - kh) / 2);
-    if (gulir && t[0].closest('main')) {
-      scrollTo(0, 0);
-      const atas = $('top').getBoundingClientRect();
-      scrollBy(0, t[0].getBoundingClientRect().top - (atas.width < W_ * .8 ? 90 : atas.height + 10));
-    }
+    if (gulir && t[0].closest('main')) t[0].scrollIntoView({ block: 'nearest' });
     const r = t.map(e => e.getBoundingClientRect()),
       x1 = Math.max(4, Math.min(...r.map(b => b.left)) - 4), y1 = Math.max(4, Math.min(...r.map(b => b.top)) - 4),
       x2 = Math.min(W_ - 4, Math.max(...r.map(b => b.right)) + 4);
@@ -90,8 +81,3 @@ function mulaiTutorial(i = 0) {
   })(awal);
 }
 addEventListener('resize', () => posisiTur && posisiTur(true));
-const mundurTur = window.back;
-window.back = () => {
-  if (posisiTur) { tutupTutorial(); return true; }
-  return mundurTur();
-};

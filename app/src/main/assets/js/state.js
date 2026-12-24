@@ -51,6 +51,10 @@ const def = () => ({
   fTitle: '',
   fBody: '',
   scale: 1,
+  uk: {},
+  bgW: '',
+  bgK: .7,
+  palUbah: {},
   items: [],
   geser: {},
   bgImg: null,
@@ -64,7 +68,7 @@ let S = def(),
   hits = [],
   EXPORT = false,
   redo = [],
-  tab = 0;
+  tab = 'template';
 try {
   const s = JSON.parse(localStorage.getItem('jadwal2'));
   if (s) S = {

@@ -45,10 +45,27 @@ function rr(X, Y, w, h, r) {
   x.closePath()
 }
 
+// ukuran tulisan per bagian, dalam persen
+function jenisTeks(t) {
+  const u = v => String(v || '').toUpperCase(), s = u(t);
+  const sama = k => S.rows.some(r => r[k] && u(r[k]) == s);
+  if (s == u(S.name)) return 'name';
+  if (s == u(S.title)) return 'title';
+  if (sama('date') || S.rows.some(r => r.date && u(r.date).split(' ')[0] == s)) return 'date';
+  if (sama('time')) return 'time';
+  if (S.rows.some(r => u(r.day) == s || u(r.day).slice(0, 3) == s || (r.date && s.endsWith(u(r.date))))) return 'day';
+  if (sama('act') || s == 'OFFLINE') return 'act';
+  if (!s) return '';
+  if (u(S.title).includes(s)) return 'title';
+  if (S.rows.some(r => u(r.act).includes(s))) return 'act';
+  return u(S.notes).includes(s) ? 'notes' : '';
+}
+const faktor = j => ((S.uk || {})[j] || 100) / 100;
+
 function duaBaris(t, max, size, font) {
   const k = String(t).split(' ');
   if (k.length < 2 || !S.rows.some(r => r.act === t)) return null;
-  x.font = `${size*S.scale}px "${S.fBody || font}",sans-serif`;
+  x.font = `${size*faktor('act')}px "${S.fBody || font}",sans-serif`;
   if (x.measureText(t).width <= max * 1.25) return null;
   let a = 1;
   const lebar = i => Math.max(x.measureText(k.slice(0, i).join(' ')).width, x.measureText(k.slice(i).join(' ')).width);
@@ -61,12 +78,14 @@ function txt(t, X, Y, max, size, font, color, align = 'left', raw) {
   const d = !raw && duaBaris(t, max, size, font);
   if (d) {
     const s = size * .8;
-    txt(d[0], X, Y - s * .42 * S.scale, max, s, font, color, align);
-    return txt(d[1], X, Y + s * .55 * S.scale, max, s, font, color, align)
+    txt(d[0], X, Y - s * .42 * faktor('act'), max, s, font, color, align);
+    return txt(d[1], X, Y + s * .55 * faktor('act'), max, s, font, color, align)
   }
   if (!raw) {
     font = (size >= 60 ? S.fTitle : S.fBody) || font;
-    size *= S.scale
+    const f = faktor(jenisTeks(t));
+    size *= f;
+    max *= Math.max(1, f)
   }
   x.font = `${size}px "${font}",sans-serif`;
   const w = x.measureText(t).width;
@@ -79,19 +98,20 @@ function txt(t, X, Y, max, size, font, color, align = 'left', raw) {
 }
 
 function para(t, X, Y, max, size, font, color, n = 3) {
-  x.font = `${size}px "${font}",sans-serif`;
+  const f = faktor('notes');
+  x.font = `${size*f}px "${font}",sans-serif`;
   const lines = [];
   let l = '';
   for (const w of t.split(/\s+/)) {
     const q = l ? l + ' ' + w : w;
-    if (l && x.measureText(q).width > max) {
+    if (l && x.measureText(q).width > max * Math.max(1, f)) {
       lines.push(l);
       l = w
     } else l = q
   }
   lines.push(l);
   if (lines.length > n && size > 18) return para(t, X, Y, max, size - 3, font, color, n);
-  lines.forEach((s, i) => txt(s, X, Y + i * size * 1.25, max, size, font, color))
+  lines.forEach((s, i) => txt(s, X, Y + i * size * 1.25 * f, max, size, font, color))
 }
 
 function photo(X, Y, w, h, empty, ink) {

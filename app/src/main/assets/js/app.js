@@ -430,17 +430,6 @@ function pick(mode) {
 let picking = 'photo';
 
 function extras() {
-  const size = el('input', {
-    type: 'range',
-    min: .8,
-    max: 1.25,
-    step: .01,
-    value: S.scale
-  });
-  size.oninput = () => {
-    S.scale = +size.value;
-    update()
-  };
   const a = el('input', {
     type: 'range',
     min: .1,
@@ -499,9 +488,7 @@ function extras() {
       textContent: 'Font judul'
     }), fontPick(S, 'fTitle'), el('h3', {
       textContent: 'Font isi'
-    }), fontPick(S, 'fBody'), el('label', {
-      textContent: 'Ukuran tulisan'
-    }), size
+    }), fontPick(S, 'fBody')
   ]
 }
 let days;
@@ -552,7 +539,7 @@ function next() {
   }
   n.textContent = 'Belum ada jadwal live. Nyalakan salah satu hari.'
 }
-setInterval(next, 30000);
+setInterval(() => next(), 30000);
 
 function pickTpl(k) {
   S.tpl = k;
@@ -594,79 +581,6 @@ function say(t) {
   e.hidden = false;
   clearTimeout(st);
   st = setTimeout(() => e.hidden = true, 1400)
-}
-
-function build() {
-  const m = $('m');
-  days = el('div');
-  const P = S.pal[S.tpl];
-  const tabs = el('nav', {}, ...['Desain', 'Jadwal', 'Hias'].map((n, i) => el('button', {
-    textContent: n,
-    className: i == tab ? 'on' : '',
-    onclick: () => {
-      tab = i;
-      build();
-      if (!i) thumbs();
-      scrollTo(0, 0);
-      $('m').animate([{
-        opacity: 0
-      }, {
-        opacity: 1
-      }], 150)
-    }
-  })));
-  const panel = [() => [el('button', {
-      textContent: 'Tambah gambar karakter',
-      className: 'big utama',
-      onclick: () => S.img ? open('photo') : pick('photo')
-    }), gallery(), el('div', {
-      className: 'row'
-    }, el('button', {
-      textContent: 'Acak desain',
-      onclick: shuffle
-    }), el('button', {
-      textContent: 'Preset saya',
-      onclick: presets
-    }), el('button', {
-      textContent: 'Desain sendiri dari nol',
-      onclick: () => {
-        tab = 2;
-        pickTpl('kosong');
-        scrollTo(0, 0);
-        if (S.items.some(i => i.only == 'kosong')) tanyaKanvas();
-      }
-    }))],
-    () => [el('p', {
-      id: 'next'
-    }), el('div', {
-      className: 'row'
-    }, el('button', {
-      textContent: 'Isi minggu ini',
-      onclick: () => week(0)
-    }), el('button', {
-      textContent: 'Isi minggu depan',
-      onclick: () => week(1)
-    })), el('h3'), days, el('div', {
-      className: 'row'
-    }, el('button', {
-      textContent: 'Hapus semua isi',
-      onclick: () => {
-        konfirmasi('Hapus semua isi dan foto?', () => {
-          S = def();
-          isiBawaan();
-          IM = BG = null;
-          build();
-          update();
-          thumbs()
-        });
-      }
-    }))],
-    () => []
-  ][tab]();
-  $('nav').replaceChildren(...tabs.childNodes);
-  $('nama').textContent = T[S.tpl].name;
-  m.replaceChildren(...panel);
-  list()
 }
 
 function presets() {
@@ -793,7 +707,8 @@ $('file').onchange = () => {
     load().then(() => {
       update();
       thumbs();
-      if (mode == 'photo') open('photo')
+      if (mode == 'photo') bukaTab('foto');
+      else build()
     })
   };
   i.onerror = () => say('Foto tidak bisa dibuka');
@@ -864,7 +779,7 @@ cv.onpointerup = e => {
   const q0 = P[e.pointerId];
   if (q0 && start && Object.keys(P).length == 1 && !(target && (target.k == 'item' || target.k == 'photo' && IM))) {
     const dx = pt(e).x - start.x;
-    if (Math.abs(dx) > 300 && S.tpl != 'kosong' && S.tpl != 'unggah') {
+    if (Math.abs(dx) > 300 && tab == 'template' && S.tpl != 'kosong' && S.tpl != 'unggah') {
       moved = true;
       step(dx < 0 ? 1 : -1)
     }

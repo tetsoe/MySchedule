@@ -12,7 +12,7 @@ function tema(t) {
 let halG = 0;
 const CACHE = new Map();
 let antre = 0;
-const kunci = k => k + JSON.stringify([S.pal[k], S.rows, S.title, S.name, S.notes, S.fTitle, S.fBody, S.scale, S.items, S.geser && S.geser[k], S.artOn, S.art, S.z, S.px, S.py, S.bgA,S.bgW,S.bgK, S.bx,S.by,S.bz, S.img && S.img.slice(-40), S.bgImg && S.bgImg.length + S.bgImg.slice(-60), document.fonts.status]);
+const kunci = k => k + JSON.stringify([S.pal[k], S.rows, S.title, S.name, S.notes, S.fTitle, S.fBody, S.uk, S.items, S.geser && S.geser[k], S.artOn, S.art, S.z, S.px, S.py, S.bgA,S.bgW,S.bgK, S.bx,S.by,S.bz, S.img && S.img.slice(-40), S.bgImg && S.bgImg.length + S.bgImg.slice(-60), document.fonts.status]);
 function thumb(k) {
   const c = gal && gal.querySelector(`[data-k="${k}"] canvas`);
   if (!c) return;
@@ -51,24 +51,12 @@ function thumbs() {
 };
 // galeri folder ada di folders.js
 let gallery = () => el('div');
-const bangun = build;
-build = () => {
-  const y = scrollY,
-    s = [...document.querySelectorAll('main .chips')].map(c => c.scrollLeft);
-  bangun();
-  document.querySelectorAll('main .chips').forEach((c, i) => c.scrollLeft = s[i] || 0);
-  $('m').append(iklan());
-  scrollTo(0, y)
-};
 const iklan = () => el('a', {
   className: 'iklan',
   href: 'https://kotet.netlify.app/'
-}, el('img', {
-  src: 'img/iklan.png',
-  alt: L('Discord server setup by Tetsoe', 'Jasa server Discord Tetsoe')
-}), el('span', {
-  textContent: L('Ad. Messy server? Tetsoe can tidy it up ›', 'Iklan. Server berantakan? Tetsoe bisa rapikan ›')
-}));
+}, el('small', { textContent: L('Ad', 'Iklan') }),
+  el('b', { textContent: L('Messy Discord server?', 'Server Discord berantakan?') }),
+  el('span', { textContent: L('Setup by Tetsoe, pay what you like \u2192', 'Dirapikan Tetsoe, bayar seikhlasnya \u2192') }));
 next = () => {
   const n = $('next');
   if (!n) return;
@@ -89,80 +77,28 @@ next = () => {
   }
   n.textContent = L('No live days yet. Turn one on.', 'Belum ada jadwal live. Nyalakan salah satu hari.')
 };
-const mundur = window.back;
-window.back = () => {
-  const t = document.querySelectorAll('.tur');
-  if (t.length) {
-    t.forEach(e => e.remove());
-    return true
-  }
-  return mundur()
-};
-
-
-function pengaturan() {
-  const s = $('sheet');
-  s.textContent = '';
-  const pilih = (judul, list, aktif, set) => [el('h3', {
-    textContent: judul
-  }), el('div', {
-    className: 'row'
-  }, ...list.map(([v, n]) => el('button', {
-    textContent: n,
-    className: v == aktif ? 'on' : '',
-    onclick: () => set(v)
-  })))];
-  s.append(...pilih(L('Appearance', 'Tampilan'), [
-    ['light', L('Light', 'Cerah')],
-    ['dark', L('Dark', 'Gelap')]
-  ], simpan('tema') || 'light', v => {
-    tema(v);
-    pengaturan()
-  }), ...pilih(L('Language', 'Bahasa'), [
-    ['en', 'English'],
-    ['id', 'Indonesia']
-  ], LANG, v => {
-    simpan('bahasa', v);
-    persist();
-    location.reload()
-  }), el('h3'), el('button', {
-    textContent: L('Show tutorial', 'Lihat tutorial'),
-    className: 'big',
-    onclick: () => mulaiTutorial()
-  }));
-  grab(s);
-  show()
-}
 tema(simpan('tema') || 'light');
 terjemah(document.body);
-$('atur').onclick = pengaturan;
 const buka = $('buka');
-$('terima').textContent = L('Thank you for using My Schedule', 'Terima kasih sudah menggunakan aplikasi My Schedule');
+$('terima').textContent = L('Make your schedule picture', 'Buat gambar jadwalmu');
 const masuk = ms => setTimeout(() => {
   buka.classList.add('hilang');
   setTimeout(() => {
     buka.remove();
     // di versi web berkas dimuat bergiliran, tunggu tutorial.js siap
     const tur = () => typeof mulaiTutorial == 'function' ? mulaiTutorial() : setTimeout(tur, 200);
-    if (!simpan('tutorial3')) tur()
+    if (!simpan('tutorial4')) tur()
   }, 400)
 }, ms);
 if (sessionStorage.getItem('buka')) buka.remove();
 else {
   sessionStorage.setItem('buka', '1');
   pembuka();
-  setTimeout(() => {
-    if (AC && AC.state == 'running') return masuk(2400);
-    const k = $('ketuk');
-    k.hidden = false;
-    k.textContent = L('Tap to open', 'Ketuk untuk masuk');
-    buka.onclick = () => {
-      buka.onclick = null;
-      k.hidden = true;
-      pembuka();
-      masuk(1600)
-    }
-  }, 500)
+  // mulai setelah layar pertama siap, supaya tidak ada frame yang terlewat
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    buka.classList.add('mulai');
+    masuk(2300)
+  }))
 }
 // ready backgrounds and photo drag hint
 let halL = 0;
@@ -198,7 +134,8 @@ function daftarLatar() {
           S.bx = S.by = 0;
           S.bz = 1;
           BG = await img(S.bgImg);
-          update()
+          update();
+          build()
         } catch (e) {
           say(L('Could not load', 'Gagal memuat'))
         }
@@ -216,7 +153,3 @@ function daftarLatar() {
     isi()
   }), info]
 }
-$('switch').after(el('div', {
-  id: 'hint',
-  textContent: L('Drag your picture to move it, pinch to zoom', 'Geser fotomu untuk memindah, cubit untuk zoom')
-}));

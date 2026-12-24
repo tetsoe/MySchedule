@@ -5,14 +5,11 @@ const panelElemen = () => $('sheet').classList.contains('open') && !!$('tanda-el
 function lubangi() {
   const gelap = $('shade'), lembar = $('sheet');
   if (!panelElemen()) {
-    gelap.style.clipPath = lembar.style.maxHeight = '';
+    gelap.style.clipPath = '';
     return;
   }
   const r = cv.getBoundingClientRect();
   gelap.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${r.left}px ${r.top}px, ${r.right}px ${r.top}px, ${r.right}px ${r.bottom}px, ${r.left}px ${r.bottom}px, ${r.left}px ${r.top}px)`;
-  // HP tegak: panel jangan sampai menutupi pratinjau
-  lembar.style.maxHeight = matchMedia('(orientation: portrait)').matches
-    ? Math.max(240, innerHeight - r.bottom - 8) + 'px' : '';
 }
 
 const bukaPanelDasar = open;

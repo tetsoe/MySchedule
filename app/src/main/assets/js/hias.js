@@ -27,10 +27,27 @@ function isiLatar() {
     judulHias(L('Ready backgrounds', 'Latar siap pakai')), ...daftarLatar()];
 }
 
+function aturUkuran() {
+  const bagian = [['title', 'Title', 'Judul'], ['name', 'Name', 'Nama'], ['day', 'Day', 'Hari'], ['date', 'Date', 'Tanggal'],
+    ['time', 'Time', 'Jam'], ['act', 'Activity', 'Kegiatan'], ['notes', 'Notes', 'Catatan']];
+  const baris = bagian.map(([k, en, id]) => {
+    const nama = L(en, id), awal = (S.uk || {})[k] || 100;
+    const geser = el('input', { type: 'range', min: 50, max: 200, value: awal, ariaLabel: nama });
+    const angka = el('input', { type: 'number', min: 50, max: 200, value: awal, inputMode: 'numeric', ariaLabel: nama + ' %' });
+    const pakai = v => { S.uk = { ...S.uk, [k]: v }; update(); };
+    geser.oninput = () => { angka.value = geser.value; pakai(+geser.value); };
+    // angka yang belum selesai diketik diabaikan dulu
+    angka.oninput = () => { const v = +angka.value; if (v >= 50 && v <= 200) { geser.value = v; pakai(v); } };
+    angka.onchange = () => { const v = Math.min(200, Math.max(50, +angka.value || 100)); angka.value = geser.value = v; pakai(v); };
+    return el('div', { className: 'ukur' }, el('span', { textContent: nama }), geser, angka, el('small', { textContent: '%' }));
+  });
+  return [judulHias(L('Text size', 'Ukuran tulisan')), ...baris];
+}
+
 function isiTulisan() {
   const teksBaru = () => add({ t: tr('Tulisan baru'), c: '#ffffff', s: 300, f: '' });
   return [tombolHias(L('Add text', 'Tambah teks'), teksBaru, 'big utama'),
-    ...geserNilai(L('Text size', 'Ukuran tulisan'), S, 'scale', .8, 1.25),
+    ...aturUkuran(),
     judulHias(L('Title font', 'Font judul')), fontPick(S, 'fTitle'),
     judulHias(L('Body font', 'Font isi')), fontPick(S, 'fBody'),
     ...field(L('Character artist', 'Nama pembuat gambar karakter'), S, 'art'), artBtn()];
@@ -51,25 +68,3 @@ function isiBentuk() {
   return [...mentah(), tombolHias(L('Clear canvas', 'Kosongkan kanvas'), kosongkan, 'big'), ...ornamen()];
 }
 
-const BAGIAN_HIAS = [
-  ['latar', 'Background', 'Latar', isiLatar],
-  ['tulisan', 'Text', 'Tulisan', isiTulisan],
-  ['stiker', 'Stickers', 'Stiker', isiStiker],
-  ['bentuk', 'Shapes', 'Bentuk', isiBentuk]
-];
-
-const bangunSebelumHias = build;
-build = () => {
-  const y = scrollY;
-  bangunSebelumHias();
-  if (tab != 2) return;
-  const pilihanTab = el('div', { className: 'segmen' }, ...BAGIAN_HIAS.map(([id, en, nama]) =>
-    tombolHias(L(en, nama), () => {
-      bagianHias = id;
-      build();
-      scrollTo(0, 0);
-    }, id == bagianHias ? 'on' : '')));
-  const isi = BAGIAN_HIAS.find(b => b[0] == bagianHias)[3]();
-  $('m').replaceChildren(pilihanTab, ...isi, iklan());
-  scrollTo(0, y);
-};

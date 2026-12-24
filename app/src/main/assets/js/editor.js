@@ -28,34 +28,6 @@ draw = () => {
   }
 };
 
-let bagian = 0;
-function menuWarna() {
-  const s = $('sheet'), P = S.pal[S.tpl], foto = bagian == 0 && BG;
-  const tombol = (teks, aksi, aktif) => el('button', { textContent: teks, className: aktif ? 'on' : '', onclick: aksi });
-  const nama = [L('Background', 'Latar'), L('Paper', 'Kertas'), L('Text', 'Tulisan'), L('Accent', 'Aksen')];
-  const isi = colorBox(foto ? S.bgW || '#ffffff' : P[bagian], c => {
-    if (foto) S.bgW = c;
-    else {
-      P[bagian] = c;
-      (S.palUbah ||= {})[S.tpl] = 1;
-    }
-  });
-  s.textContent = '';
-  s.append(el('div', { className: 'row' }, ...nama.map((n, i) => tombol(n, () => { bagian = i; menuWarna(); }, i == bagian))), isi);
-  if (foto) {
-    const kuat = el('input', { type: 'range', min: 0, max: 1, step: .05, value: S.bgK ?? .7 });
-    kuat.oninput = () => { S.bgK = +kuat.value; update(); };
-    s.append(el('label', { textContent: L('Color strength', 'Kekuatan warna') }), kuat,
-      tombol(L('Original image colors', 'Warna asli gambar'), () => { S.bgW = ''; update(); menuWarna(); }));
-  }
-  s.append(el('div', { className: 'row' },
-    tombol(L('Reset colors', 'Warna awal'), () => { S.pal[S.tpl] = [...T[S.tpl].pal[0]]; S.bgW = ''; update(); menuWarna(); }),
-    tombol(L('Done', 'Selesai'), () => { close(); build(); }, true)));
-  grab(s);
-  show();
-}
-$('warna').onclick = () => { bagian = 0; menuWarna(); };
-
 function perbesar() {
   EXPORT = true;
   draw();
@@ -65,16 +37,6 @@ function perbesar() {
   const lapis = el('div', { id: 'besar', onclick: () => lapis.remove() }, el('img', { src }));
   document.body.append(lapis);
 }
-$('nxt').before(el('button', { id: 'penuh', textContent: '⤢', ariaLabel: L('Full screen', 'Layar penuh'), onclick: perbesar }));
-const kembaliDasar = window.back;
-window.back = () => {
-  const b = $('besar');
-  if (b) {
-    b.remove();
-    return true;
-  }
-  return kembaliDasar();
-};
 // Blank canvas for custom designs
 function kosongkan() {
   S.items = S.items.filter(i => i.only != 'kosong');
@@ -102,13 +64,4 @@ pick = mode => {
   }
   pickDasar(mode);
 };
-
-isiBawaan();
-build();
-draw();
-Promise.all([...FONTS.map(f => document.fonts.load(`40px "${f}"`)), load()]).catch(() => {}).then(() => {
-  build();
-  persist();
-  thumbs()
-});
 
