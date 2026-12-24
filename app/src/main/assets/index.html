@@ -8,27 +8,29 @@
   <title>My Schedule</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
-  <link rel="stylesheet" href="css/tutorial.css">
+  <link rel="stylesheet" href="css/tutorial.css"><link rel="stylesheet" href="css/pro.css">
 </head>
 
 <body>
   <div id="buka">
-    <h1>My Schedule</h1>
+    <div class="seni"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="20 24 68 56"><path class="g g1" pathLength="1" d="M27 38C42 36.4 65 37.6 81.5 36C82.6 48 80.8 60 82 72.5C65 74 43 72 27.6 73.6C26.4 61 28.4 50 26.6 37.2" fill="none" stroke="#24304a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path class="g g2" pathLength="1" d="M32 65.5C35 62 37.5 57.5 40 55C42 57 43.5 59.5 45 61C46.5 59.8 47.6 58.6 49 57.8C51 60.5 53 63 54.5 65C47 65.8 39 64.8 32 65.5" fill="none" stroke="#24304a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle class="m" cx="47.5" cy="47.5" r="3.6" fill="#e5a93c"/><path class="g g3" pathLength="1" d="M60 47.6C65 46.4 70 48.4 76 46.8" fill="none" stroke="#24304a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path class="g g4" pathLength="1" d="M60.4 55.8C64 54.8 68 56.4 72 55.2" fill="none" stroke="#24304a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path class="g g5" pathLength="1" d="M60 64C65 63 70 64.8 74.5 63.4" fill="none" stroke="#24304a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i></div><h1>My Schedule</h1>
     <p>made by Ko_Tetsoe</p><small id="terima">Thank you for using My Schedule</small><em id="ketuk" hidden></em>
   </div>
-  <div id="top">
-    <header><b>My Schedule<small>made by Ko_Tetsoe</small></b><button id="save" class=""><i>⤓</i>Simpan</button><button id="share" class="on"><i>➤</i>Bagikan</button></header>
-    <div id="tools"><button id="undo" class=""><i>↶</i>Urungkan</button><button id="redo" class=""><i>↷</i>Ulangi</button><button id="warna"><i>◑</i>Warna</button><button id="atur" class=""><i>⚙</i>Setelan</button></div><canvas id="c" width="1920" height="1080"></canvas>
-    <div id="switch"><button id="prev" aria-label="Desain sebelumnya">‹</button><span id="nama"></span><button id="nxt" aria-label="Desain berikutnya">›</button></div>
-    <div id="say" hidden></div>
+  <div id="app">
+    <header id="kepala"><b>My Schedule<small>v2.0 · Ko_Tetsoe</small></b>
+      <button id="undo" aria-label="Urungkan"><i>↶</i></button><button id="redo" aria-label="Ulangi"><i>↷</i></button><button id="atur" aria-label="Setelan"><i>⚙</i></button>
+      <button id="save"><i>⤓</i> <span>Simpan</span></button><button id="share" class="on"><i>➤</i> <span>Bagikan</span></button></header>
+    <section id="top">
+      <div id="panggung"><canvas id="c" width="1920" height="1080"></canvas></div>
+      <div id="switch"><button id="prev" aria-label="Desain sebelumnya">‹</button><span id="nama"></span><button id="penuh" aria-label="Layar penuh">⤢</button><button id="nxt" aria-label="Desain berikutnya">›</button></div>
+    </section>
+    <main id="m"></main>
+    <footer><nav id="nav"></nav></footer>
   </div>
-  <main id="m"></main>
+  <div id="say" hidden></div>
   <div id="shade"></div>
   <div id="sheet"></div>
   <input type="file" accept="image/*" id="file" hidden>
-  <footer>
-    <nav id="nav"></nav>
-  </footer>
   <script src="js/language.js"></script>
   <script src="js/state.js"></script>
   <script src="js/templates.js"></script>
@@ -39,9 +41,9 @@
   <script src="js/shapes.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/backgrounds.js"></script>
+  <script src="js/platform.js"></script>
   <script src="js/app.js"></script>
   <script src="js/interface.js"></script>
-  <script src="js/upload-panel.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/geser-latar.js"></script>
   <script src="js/folders.js"></script>
@@ -51,6 +53,8 @@
   <script src="js/tata.js"></script>
   <script src="js/geser-panel.js"></script>
   <script src="js/halus.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pro.js"></script>
 </body>
 
 </html>

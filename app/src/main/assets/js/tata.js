@@ -3,6 +3,73 @@
 let menata = false, pilihan = 'foto', KOTAK = {};
 let perElemen = true, INDUK = {};
 const HALUS = g => /^(title|name|notes|r\d+)$/.test(g);
+// hiasan bawaan desain (selotip, pin, bintang, dll) jadi bagian yang bisa dipisah
+const DEKO = g => g[0] == 'h';
+const PETA = new Map();
+let merekam = null, sedangTeks = false, ingatan = { kunci: '', kotak: {}, induk: {}, peta: [] };
+const tanda = b => b.map(Math.round).join();
+
+function kelompokkanDekorasi(rekaman) {
+  const inti = hits.filter(h => ['photo', 'title', 'name', 'notes', 'row'].includes(h.k));
+  const dalam = (cx, cy) => inti.find(h => cx >= h.X && cx <= h.X + h.w && cy >= h.Y && cy <= h.Y + h.h);
+  const induk = (cx, cy) => Object.keys(KOTAK).find(n => {
+    const K = HALUS(n) && KOTAK[n] && lebarkan(KOTAK[n], 30);
+    return K && cx >= K[0] && cx <= K[2] && cy >= K[1] && cy <= K[3];
+  }) || ['foto', 'jadwal'].find(n => {
+    const K = KOTAK[n] && lebarkan(KOTAK[n], 60);
+    return K && cx >= K[0] && cx <= K[2] && cy >= K[1] && cy <= K[3];
+  }) || null;
+  const calon = new Map();
+  for (const b of rekaman) {
+    const w = b[2] - b[0], h = b[3] - b[1];
+    if ((w < 12 && h < 12) || w > W * .6 || h > H * .6 || w * h > W * H * .06) continue;
+    const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, d = dalam(cx, cy);
+    // di dalam kotak: hanya pernak-pernik kecil di tepinya (pin, penjepit, selotip)
+    if (d && (b.teks || Math.min(w, h) < 20 || Math.max(w, h) > 200 || w * h > 30000 ||
+      Math.min(cx - d.X, d.X + d.w - cx, cy - d.Y, d.Y + d.h - cy) > 34)) continue;
+    calon.set(tanda(b), b);
+  }
+  let grup = [...calon].map(([t, b]) => ({ k: b.slice(0, 4), isi: [t], induk: induk((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) }));
+  const dekat = (a, b) => a[0] - 40 <= b[2] && b[0] - 40 <= a[2] && a[1] - 40 <= b[3] && b[1] - 40 <= a[3];
+  for (let ubah = true; ubah;) {
+    ubah = false;
+    for (let i = 0; i < grup.length; i++)
+      for (let j = grup.length - 1; j > i; j--)
+        if (grup[i].induk == grup[j].induk && dekat(grup[i].k, grup[j].k)) {
+          grup[i].k = gabung([grup[i].k, grup[j].k]);
+          grup[i].isi.push(...grup[j].isi);
+          grup.splice(j, 1);
+          ubah = true;
+        }
+  }
+  const luas = g => (g.k[2] - g.k[0]) * (g.k[3] - g.k[1]);
+  return grup.filter(g => luas(g) < W * H * .5).sort((a, b) => luas(b) - luas(a)).slice(0, 24)
+    .sort((a, b) => a.k[1] - b.k[1] || a.k[0] - b.k[0]);
+}
+
+function tambahDekorasi() {
+  const kunci = JSON.stringify([S.tpl, S.rows, S.title, S.name, S.notes, S.fTitle, S.fBody, S.uk, !!BG, document.fonts.status]);
+  if (kunci != ingatan.kunci) {
+    const rekaman = [];
+    PETA.clear();
+    merekam = rekaman;
+    try { x.clearRect(0, 0, W, H); gambarTergeser(drawTanpaTata); } finally { merekam = null; }
+    ingatan = { kunci, kotak: {}, induk: {}, peta: [] };
+    for (const g of kelompokkanDekorasi(rekaman)) {
+      const id = 'h' + Math.round((g.k[0] + g.k[2]) / 20) + '_' + Math.round((g.k[1] + g.k[3]) / 20);
+      ingatan.kotak[id] = g.k;
+      ingatan.induk[id] = g.induk;
+      for (const t of g.isi) ingatan.peta.push([t, id]);
+    }
+  }
+  PETA.clear();
+  for (const [t, id] of ingatan.peta) PETA.set(t, id);
+  Object.assign(KOTAK, ingatan.kotak);
+  Object.assign(INDUK, ingatan.induk);
+}
+// k ikut bergerak kalau dia g atau anaknya
+const ikut = (k, g) => { while (k) { if (k == g) return true; k = INDUK[k]; } return false; };
+const adaDekorasi = () => Object.keys(atur()).some(DEKO);
 let saring = null; // saat terisi, hanya kelompok tertentu yang digambar
 const tumpang = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 const gabung = list => list.length ? [Math.min(...list.map(a => a[0])), Math.min(...list.map(a => a[1])), Math.max(...list.map(a => a[2])), Math.max(...list.map(a => a[3]))] : null;
@@ -36,9 +103,9 @@ function cariKotak(daftar) {
 
 const atur = () => (S.geser && S.geser[S.tpl]) || {};
 const nilai = g => atur()[g] || [0, 0, 1];
-const diubah = () => Object.values(atur()).some(v => v[0] || v[1] || v[2] != 1);
+const diubah = () => Object.values(atur()).some(v => v[0] || v[1] || v[2] != 1 || v[3]);
 function matriks(g) {
-  const [dx, dy, s] = nilai(g), K = KOTAK[g], cx = (K[0] + K[2]) / 2, cy = (K[1] + K[3]) / 2;
+  const [dx, dy, skala, sembunyi] = nilai(g), s = sembunyi ? 0 : skala, K = KOTAK[g], cx = (K[0] + K[2]) / 2, cy = (K[1] + K[3]) / 2;
   const sendiri = new DOMMatrix().translate(cx + dx, cy + dy).scale(s).translate(-cx, -cy);
   const i = INDUK[g];
   return i && KOTAK[i] ? matriks(i).multiply(sendiri) : sendiri;
@@ -47,6 +114,9 @@ function matriks(g) {
 function gambarTergeser(dasar) {
   const luas = { foto: lebarkan(KOTAK.foto, 45), jadwal: lebarkan(KOTAK.jadwal, 60) };
   const kelompok = asal => {
+    if (merekam) { merekam.push(Object.assign(asal.slice(), { teks: sedangTeks })); return null; }
+    const deko = PETA.get(tanda(asal));
+    if (deko && KOTAK[deko]) return deko;
     const b = lebarkan(asal, 3); // garis tipis tidak punya luas
     const a = (b[2] - b[0]) * (b[3] - b[1]);
     if (a > W * H * .6) return null; // latar penuh
@@ -124,7 +194,10 @@ function gambarTergeser(dasar) {
     ganti(n, (t, px, py, ...r) => {
       const u = x.measureText(t), w = u.width, h = parseFloat(x.font.match(/([\d.]+)px/)[1]);
       const kiri = x.textAlign == 'center' ? px - w / 2 : x.textAlign == 'right' ? px - w : px;
-      pindah(paksa !== undefined ? paksa : kelompok(batas(M(), kiri, py - h * .8, w, h)), () => lama.call(x, t, px, py, ...r));
+      sedangTeks = true;
+      const g = paksa !== undefined ? paksa : kelompok(batas(M(), kiri, py - h * .8, w, h));
+      sedangTeks = false;
+      pindah(g, () => lama.call(x, t, px, py, ...r));
     });
   }
   ganti('drawImage', (im, ...a) => {
@@ -157,10 +230,13 @@ draw = () => {
   if (!diubah()) {
     drawTanpaTata();
     KOTAK = cariKotak(hits);
+    if (menata) { tambahDekorasi(); drawTanpaTata(); }
     return;
   }
   drawTanpaTata(); // ambil posisi asli
   KOTAK = cariKotak(hits);
+  if (menata || adaDekorasi()) tambahDekorasi();
+  x.clearRect(0, 0, W, H);
   gambarTergeser(drawTanpaTata);
 };
 
@@ -175,7 +251,7 @@ function setel(g, v) {
   if (!K) return;
   // minimal sebagian blok tetap terlihat di kanvas
   const [dx, dy] = jepit(g, v[0], v[1]);
-  v = [Math.round(dx), Math.round(dy), batas(v[2], .5, 1.6)];
+  v = [Math.round(dx), Math.round(dy), batas(v[2], .5, 1.6), v[3] || 0];
   S.geser = { ...S.geser, [S.tpl]: { ...atur(), [g]: v } };
   update();
 }
@@ -197,38 +273,39 @@ function tukar() {
 }
 
 const barTata = el('div', { id: 'tata-bar' });
-$('switch').after(barTata);
 function isiBar() {
   const ukuran = el('input', { type: 'range', min: .5, max: 1.6, step: .01, value: nilai(pilihan)[2], ariaLabel: L('Size', 'Ukuran') });
-  ukuran.oninput = () => { const v = nilai(pilihan); setel(pilihan, [v[0], v[1], +ukuran.value]); };
+  ukuran.oninput = () => { const v = nilai(pilihan); setel(pilihan, [v[0], v[1], +ukuran.value, v[3]]); };
   const tbl = (teks, aksi, aktif) => el('button', { textContent: teks, className: aktif ? 'on' : '', onclick: aksi });
   const nama = g => g == 'foto' ? L('Picture', 'Foto') : g == 'jadwal' ? L('Table', 'Tabel') : g == 'title' ? L('Title', 'Judul')
-    : g == 'name' ? L('Name', 'Nama') : g == 'notes' ? L('Notes', 'Catatan') : (S.rows[g.slice(1)]?.day || g);
-  const daftar = Object.keys(KOTAK).filter(g => KOTAK[g] && (g == 'foto' || (perElemen ? HALUS(g) : g == 'jadwal')));
-  const geser = (dx, dy) => () => { const v = nilai(pilihan); setel(pilihan, [v[0] + dx, v[1] + dy, v[2]]); };
+    : g == 'name' ? L('Name', 'Nama') : g == 'notes' ? L('Notes', 'Catatan') : DEKO(g) ? L('Decor ', 'Hiasan ') + (Object.keys(KOTAK).filter(DEKO).indexOf(g) + 1)
+    : (S.rows[g.slice(1)]?.day || g);
+  const daftar = Object.keys(KOTAK).filter(g => KOTAK[g] && (g == 'foto' || (perElemen ? HALUS(g) || DEKO(g) : g == 'jadwal')));
+  const geser = (dx, dy) => { const v = nilai(pilihan); setel(pilihan, [v[0] + dx, v[1] + dy, v[2], v[3]]); };
   const mode = (per, teks) => tbl(teks, () => { perElemen = per; pilihan = 'foto'; isiBar(); update(); }, perElemen == per);
+  const sembunyi = nilai(pilihan)[3];
   barTata.replaceChildren(
-    el('p', { textContent: L('Drag any part on the preview', 'Geser bagian mana saja di pratinjau') }),
-    el('div', { className: 'baris' }, mode(true, L('Each element', 'Per elemen')), mode(false, L('Blocks', 'Per blok'))),
+    el('p', { textContent: L('Pick a part, then drag it or use the arrows', 'Pilih bagian, lalu geser atau pakai panah') }),
     el('div', { className: 'baris pilih' }, ...daftar.map(g => tbl(nama(g), () => { pilihan = g; isiBar(); update(); }, pilihan == g))),
-    el('div', { className: 'baris' }, tbl('←', geser(-10, 0)), tbl('↑', geser(0, -10)), tbl('↓', geser(0, 10)), tbl('→', geser(10, 0)), ukuran),
+    panah(geser, () => { const v = nilai(pilihan); setel(pilihan, [0, 0, v[2], v[3]]); }, L('Reset place', 'Ke posisi awal')),
+    el('label', { textContent: L('Size', 'Ukuran') }), ukuran,
     el('div', { className: 'baris' },
+      tbl(sembunyi ? L('Show', 'Tampilkan') : L('Hide', 'Sembunyikan'), () => { const v = nilai(pilihan); setel(pilihan, [v[0], v[1], v[2], sembunyi ? 0 : 1]); isiBar(); }),
       tbl('⇆ ' + L('Swap sides', 'Tukar sisi'), tukar),
-      tbl(L('Reset this', 'Awal ini'), () => { const a = { ...atur() }; delete a[pilihan]; S.geser = { ...S.geser, [S.tpl]: a }; update(); isiBar(); }),
-      tbl(L('Reset all', 'Awal semua'), () => { S.geser = { ...S.geser, [S.tpl]: {} }; update(); isiBar(); }),
-      tbl('✓ ' + L('Done', 'Selesai'), () => modeTata(false), true)));
+      tbl(L('Reset all', 'Awal semua'), () => { S.geser = { ...S.geser, [S.tpl]: {} }; update(); isiBar(); })),
+    el('div', { className: 'baris' }, mode(true, L('Each element', 'Per elemen')), mode(false, L('Blocks', 'Per blok'))),
+    el('div', { className: 'baris' }, tbl('✓ ' + L('Done', 'Selesai'), () => bukaTab('template'), true)));
+  const aktif = barTata.querySelector('.pilih .on');
+  if (aktif) aktif.parentNode.scrollLeft = aktif.offsetLeft - aktif.parentNode.offsetLeft - 80;
 }
 
 function modeTata(nyala) {
   if (nyala && S.tpl == 'kosong') return say(L('Just drag the items directly', 'Langsung geser saja elemennya'));
   menata = nyala;
-  if (nyala) { pilihan = 'foto'; draw(); scrollTo(0, 0); isiBar(); }
+  if (nyala) { pilihan = 'foto'; draw(); isiBar(); }
   document.body.classList.toggle('menata', nyala);
   update();
 }
-const tombolTata = el('button', { id: 'tata', onclick: () => modeTata(!menata) }, el('i', { textContent: '✥' }), L('Position', 'Posisi'));
-$('warna').before(tombolTata);
-
 const tahan = fn => e => {
   if (!menata) return;
   e.stopImmediatePropagation();
@@ -273,7 +350,7 @@ function posisiBaru(p) {
   let [dx, dy] = jepit(pilihan, seret.v[0] + (p.x - seret.p.x) / k, seret.v[1] + (p.y - seret.p.y) / k);
   if (Math.abs(dx) < 10) dx = 0;
   if (Math.abs(dy) < 10) dy = 0;
-  return [dx, dy, seret.v[2]];
+  return [dx, dy, seret.v[2], seret.v[3]];
 }
 
 function tampilkanSeret() {
@@ -296,12 +373,13 @@ cv.addEventListener('pointerdown', tahan(e => {
     return p.x >= a.x && p.x <= b.x && p.y >= a.y && p.y <= b.y;
   };
   const fine = Object.keys(KOTAK).filter(HALUS);
-  const g = (perElemen ? [pilihan, ...fine, 'foto'] : [pilihan, 'foto', 'jadwal']).find(kena);
+  const deko = Object.keys(KOTAK).filter(DEKO).filter(d => !nilai(d)[3]);
+  const g = (perElemen ? [pilihan, ...deko, ...fine, 'foto'] : [pilihan, 'foto', 'jadwal']).find(kena);
   if (!g) return;
   pilihan = g;
   isiBar();
   cv.setPointerCapture(e.pointerId);
-  const diam = buatLapisan(k => k != g && INDUK[k] != g), gerak = buatLapisan(k => k == g || INDUK[k] == g);
+  const diam = buatLapisan(k => !ikut(k, g)), gerak = buatLapisan(k => ikut(k, g));
   seret = { id: e.pointerId, p, v: nilai(g), baru: nilai(g), diam, gerak };
   tampilkanSeret();
 }), true);
@@ -321,30 +399,9 @@ for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, tahan(e =
 cv.addEventListener('click', tahan(() => {}), true);
 cv.addEventListener('wheel', tahan(e => {
   const v = nilai(pilihan);
-  setel(pilihan, [v[0], v[1], v[2] * Math.exp(-e.deltaY / 1500)]);
+  setel(pilihan, [v[0], v[1], v[2] * Math.exp(-e.deltaY / 1500), v[3]]);
   isiBar();
 }), { capture: true, passive: false });
 const stepTata = step;
 step = d => { if (!menata) stepTata(d); };
-const mundurTata = window.back;
-window.back = () => {
-  if (menata) { modeTata(false); return true; }
-  return mundurTata();
-};
-
-// pratinjau mengecil saat daftar digulir (HP tegak), tanpa membuat halaman meloncat
-let tinggiHemat = 0;
-addEventListener('scroll', () => {
-  const b = document.body, top = $('top'), tegak = matchMedia('(orientation: portrait)').matches;
-  const ringkas = b.classList.contains('ringkas');
-  if (!ringkas && tegak && !menata && !posisiTur && scrollY > 220) {
-    const awal = top.offsetHeight;
-    b.classList.add('ringkas');
-    tinggiHemat = awal - top.offsetHeight;
-    top.style.marginBottom = tinggiHemat + 'px';
-  } else if (ringkas && (!tegak || scrollY < 30)) {
-    b.classList.remove('ringkas');
-    top.style.marginBottom = '';
-  }
-}, { passive: true });
 draw();

@@ -1,0 +1,9 @@
+<resources>
+  <color name="ikon_latar">#F3E9D2</color>
+  <color name="kertas">#F3E9D2</color>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/kertas</item>
+    <item name="android:statusBarColor">@color/kertas</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+</resources>
